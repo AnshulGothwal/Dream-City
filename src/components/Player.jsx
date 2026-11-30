@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import homes from '../data/homes'
@@ -45,6 +45,21 @@ const seats = [
   { x: -79.65, z: 24.1, yaw: -Math.PI / 2, label: 'cinema cafe chair' },
 ]
 
+function getIndoorSeats(activeHome) {
+  if (!activeHome) return seats
+  if (activeHome.type === 'shop') {
+    if (!['cafe', 'bakery', 'diner', 'cinema'].includes(activeHome.kind)) return []
+    return [
+      { x: -3.4, z: -1.2, y: 0.48, yaw: 0, label: 'cafe chair', partnerPosition: [-1.8, 0.48, -1.2] },
+      { x: -1.8, z: -1.2, y: 0.48, yaw: 0, label: 'cafe chair', partnerPosition: [-3.4, 0.48, -1.2] },
+    ]
+  }
+  return [
+    { x: -3.55, z: -0.65, y: 0.55, yaw: Math.PI / 2, label: 'sofa', partnerPosition: [-3.55, 0.55, 0.8] },
+    { x: -3.55, z: 1.05, y: 0.55, yaw: Math.PI / 2, label: 'sofa', partnerPosition: [-3.55, 0.55, -0.65] },
+  ]
+}
+
 function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnterHome, onExitHome, onPromptChange, onActionMessage }) {
   const player = useRef()
   const companion = useRef()
@@ -64,13 +79,17 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
   const cameraTarget = useRef(new THREE.Vector3())
   const cameraYaw = useRef(0)
   const cameraPitch = useRef(0.52)
+  const cameraZoom = useRef(1)
   const drag = useRef(null)
+  const touchPoints = useRef(new Map())
+  const pinchStart = useRef(null)
   const interactPressed = useRef(false)
   const seated = useRef(null)
   const lastPrompt = useRef('')
   const previousHome = useRef(null)
   const callbacks = useRef({})
   const { camera, gl } = useThree()
+  const currentSeats = useMemo(() => getIndoorSeats(activeHome), [activeHome])
 
   useEffect(() => {
     callbacks.current = { onEnterHome, onExitHome, onPromptChange, onActionMessage }
@@ -98,7 +117,7 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
       player.current.position.set(0, 0.06, 3)
     }
     if (companion.current) {
-      companion.current.visible = !activeHome
+      companion.current.visible = true
       companion.current.position.set(player.current.position.x + 1.35, 0.06, player.current.position.z)
       companion.current.rotation.y = player.current.rotation.y
     }
@@ -108,6 +127,7 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
     if (companionSittingPose.current) companionSittingPose.current.visible = false
     cameraYaw.current = activeHome ? Math.PI : previousHome.current?.rotation ? Math.PI : 0
     cameraPitch.current = activeHome ? 0.6 : 0.52
+    cameraZoom.current = 1
     keys.current.clear()
     interactPressed.current = false
     actionState.current = null
@@ -121,12 +141,39 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
 
     function onPointerDown(event) {
       if (event.button !== 0) return
-      drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
       canvas.setPointerCapture(event.pointerId)
+      if (event.pointerType === 'touch') {
+        touchPoints.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        if (touchPoints.current.size === 2) {
+          const [first, second] = [...touchPoints.current.values()]
+          pinchStart.current = {
+            distance: Math.hypot(first.x - second.x, first.y - second.y),
+            zoom: cameraZoom.current,
+          }
+          drag.current = null
+          return
+        }
+      }
+      drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
       canvas.style.cursor = 'grabbing'
     }
 
     function onPointerMove(event) {
+      if (touchPoints.current.has(event.pointerId)) {
+        touchPoints.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+        if (touchPoints.current.size === 2 && pinchStart.current) {
+          const [first, second] = [...touchPoints.current.values()]
+          const distance = Math.hypot(first.x - second.x, first.y - second.y)
+          if (pinchStart.current.distance > 0) {
+            cameraZoom.current = THREE.MathUtils.clamp(
+              pinchStart.current.zoom * pinchStart.current.distance / distance,
+              0.65,
+              1.8,
+            )
+          }
+          return
+        }
+      }
       if (drag.current?.pointerId !== event.pointerId) return
       const deltaX = event.clientX - drag.current.x
       const deltaY = event.clientY - drag.current.y
@@ -137,6 +184,14 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
     }
 
     function onPointerUp(event) {
+      if (touchPoints.current.has(event.pointerId)) {
+        touchPoints.current.delete(event.pointerId)
+        pinchStart.current = null
+        if (touchPoints.current.size === 1) {
+          const [pointerId, point] = [...touchPoints.current.entries()][0]
+          drag.current = { pointerId, x: point.x, y: point.y }
+        }
+      }
       if (drag.current?.pointerId !== event.pointerId) return
       drag.current = null
       canvas.style.cursor = ''
@@ -164,13 +219,21 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
       keys.current.clear()
       interactPressed.current = false
       drag.current = null
+      touchPoints.current.clear()
+      pinchStart.current = null
       canvas.style.cursor = ''
+    }
+
+    function onWheel(event) {
+      event.preventDefault()
+      cameraZoom.current = THREE.MathUtils.clamp(cameraZoom.current + event.deltaY * 0.001, 0.65, 1.8)
     }
 
     canvas.addEventListener('pointerdown', onPointerDown)
     canvas.addEventListener('pointermove', onPointerMove)
     canvas.addEventListener('pointerup', onPointerUp)
     canvas.addEventListener('pointercancel', onPointerUp)
+    canvas.addEventListener('wheel', onWheel, { passive: false })
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', clearKeys)
@@ -179,6 +242,7 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
       canvas.removeEventListener('pointermove', onPointerMove)
       canvas.removeEventListener('pointerup', onPointerUp)
       canvas.removeEventListener('pointercancel', onPointerUp)
+      canvas.removeEventListener('wheel', onWheel)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', clearKeys)
@@ -327,9 +391,9 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
       player.current.position.y = THREE.MathUtils.damp(player.current.position.y, 0.06, 8, delta)
     }
 
-    if (companion.current && !activeHome) {
+    if (companion.current) {
       const yaw = player.current.rotation.y
-      const seat = seated.current === null ? null : seats[seated.current]
+      const seat = seated.current === null ? null : currentSeats[seated.current]
       if (currentAction?.type === 'circle') {
         const progress = THREE.MathUtils.clamp(actionElapsed / currentDuration, 0, 1)
         const angle = currentAction.angle + progress * Math.PI * 2
@@ -361,15 +425,15 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
         companion.current.rotation.y = THREE.MathUtils.damp(companion.current.rotation.y, angle + Math.PI, 5, delta)
       } else {
         const followX = seat
-          ? seat.x + Math.cos(seat.yaw) * 0.82
+          ? seat.partnerPosition?.[0] ?? seat.x + Math.cos(seat.yaw) * 0.82
           : player.current.position.x + Math.cos(yaw) * 1.35
         const followZ = seat
-          ? seat.z - Math.sin(seat.yaw) * 0.82
+          ? seat.partnerPosition?.[2] ?? seat.z - Math.sin(seat.yaw) * 0.82
           : player.current.position.z - Math.sin(yaw) * 1.35
         companion.current.position.x = THREE.MathUtils.damp(companion.current.position.x, followX, 4, delta)
         companion.current.position.z = THREE.MathUtils.damp(companion.current.position.z, followZ, 4, delta)
         companion.current.position.y = seat
-          ? seat.y ?? 0.27
+          ? seat.partnerPosition?.[1] ?? seat.y ?? 0.27
           : 0.06 + Math.abs(Math.sin(performance.now() * 0.012 - 0.8)) * 0.035
         if (posing) {
           player.current.rotation.y = 0
@@ -383,8 +447,35 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
     let prompt = ''
     if (activeHome) {
       const nearExit = player.current.position.z > 3.6 && Math.abs(player.current.position.x) < 2.2
-      if (nearExit) prompt = activeHome.type === 'shop' ? 'Press E to leave the shop' : 'Press E to leave the house'
-      if (interactPressed.current && nearExit) callbacks.current.onExitHome?.()
+      if (seated.current !== null) {
+        const seat = currentSeats[seated.current]
+        prompt = 'Press E to stand up'
+        if (interactPressed.current) {
+          player.current.position.x = seat.x + Math.sin(seat.yaw) * 0.9
+          player.current.position.z = seat.z + Math.cos(seat.yaw) * 0.9
+          player.current.position.y = 0.06
+          seated.current = null
+          prompt = ''
+        } else {
+          player.current.position.y = seat.y ?? 0.06
+        }
+      } else {
+        const nearbySeat = currentSeats.find((seat) =>
+          Math.hypot(player.current.position.x - seat.x, player.current.position.z - seat.z) < 1.3,
+        )
+        if (nearbySeat) {
+          prompt = `Press E to sit on the ${nearbySeat.label}`
+          if (interactPressed.current) {
+            seated.current = currentSeats.indexOf(nearbySeat)
+            player.current.position.set(nearbySeat.x, nearbySeat.y ?? 0.06, nearbySeat.z)
+            player.current.rotation.y = nearbySeat.yaw
+            prompt = 'Press E to stand up'
+          }
+        } else if (nearExit) {
+          prompt = activeHome.type === 'shop' ? 'Press E to leave the shop' : 'Press E to leave the house'
+          if (interactPressed.current) callbacks.current.onExitHome?.()
+        }
+      }
     } else {
       const shopByDoor = shops.find((shop) =>
         Math.hypot(player.current.position.x - shop.x, player.current.position.z - (shop.z + 5.4)) < 4.5,
@@ -401,7 +492,7 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
         prompt = `Press E to enter ${homeByDoor.name}`
         if (interactPressed.current) callbacks.current.onEnterHome?.(homeByDoor)
       } else if (seated.current !== null) {
-        const seat = seats[seated.current]
+        const seat = currentSeats[seated.current]
         prompt = 'Press E to stand up'
         if (interactPressed.current) {
           player.current.position.x += Math.sin(seat.yaw) * 0.9
@@ -413,13 +504,13 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
           player.current.position.y = seat.y ?? 0.06
         }
       } else {
-        const nearbySeat = seats.find((seat) =>
+        const nearbySeat = currentSeats.find((seat) =>
           Math.hypot(player.current.position.x - seat.x, player.current.position.z - seat.z) < 1.8,
         )
         if (nearbySeat) {
           prompt = `Press E to sit on the ${nearbySeat.label}`
           if (interactPressed.current) {
-            seated.current = seats.indexOf(nearbySeat)
+            seated.current = currentSeats.indexOf(nearbySeat)
             player.current.position.set(nearbySeat.x, nearbySeat.y ?? 0.06, nearbySeat.z)
             player.current.rotation.y = nearbySeat.yaw
             prompt = 'Press E to stand up'
@@ -438,7 +529,7 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
     }
 
     const { x, y, z } = player.current.position
-    const distance = activeHome ? 7.5 : actionState.current ? 10 : 16
+    const distance = (activeHome ? 7.5 : actionState.current ? 10 : 16) * cameraZoom.current
     const orbitPitch = Math.max(cameraPitch.current, 0.12)
     const horizontalDistance = distance * Math.cos(orbitPitch)
     const desiredPosition = cameraTarget.current.set(
