@@ -25,9 +25,12 @@ function WorldCanvas({
     <div className="world-canvas absolute inset-0 cursor-grab active:cursor-grabbing">
       <Canvas
         camera={{ fov: 48, near: 0.1, far: 280, position: [0, 7, 10] }}
-        dpr={lowPowerDevice ? [0.75, 1] : [0.9, 1.25]}
+        dpr={lowPowerDevice ? 0.7 : [0.9, 1.25]}
         shadows={!lowPowerDevice}
-        gl={{ antialias: !lowPowerDevice, powerPreference: 'default' }}
+        gl={{
+          antialias: !lowPowerDevice,
+          powerPreference: lowPowerDevice ? 'low-power' : 'default',
+        }}
       >
         <Suspense fallback={null}>
           <WorldScene

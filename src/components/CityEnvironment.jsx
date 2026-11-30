@@ -378,7 +378,7 @@ function Beach() {
 
 function Snowfall({ lowPowerDevice }) {
   const points = useRef()
-  const flakeCount = lowPowerDevice ? 280 : 700
+  const flakeCount = lowPowerDevice ? 100 : 700
   const positions = useMemo(() => {
     const values = new Float32Array(flakeCount * 3)
     for (let i = 0; i < flakeCount; i += 1) {
@@ -819,29 +819,32 @@ function CityEnvironment({ lowPowerDevice }) {
         <StreetLamp key={position.join(',')} position={[position[0], 0.25, position[1]]} />
       ))}
 
-      <Pedestrian x={-35.2} z={-18} color="#315d79" phase={0} />
-      <Pedestrian x={35.2} z={18} color="#8b4c42" phase={2} />
-      <Pedestrian x={6.3} z={-16} color="#556b4c" phase={4} />
-      <Pedestrian x={75.8} z={-35} color="#594a73" phase={1} />
-      <Pedestrian x={-100} z={6.3} axis="x" color="#8b6048" phase={3} />
-      <Pedestrian x={103} z={35} color="#315d79" phase={5} />
-      <Pedestrian x={109} z={54} color="#9b4e45" phase={6} />
-      <Pedestrian x={116} z={74} color="#486d68" phase={7} />
-      <Pedestrian x={103} z={-28} color="#82634c" phase={8} />
-      <Pedestrian x={35.2} z={-48} color="#8c5947" phase={0.5} />
-      <Pedestrian x={-35.2} z={52} color="#475e79" phase={1.5} />
-      <Pedestrian x={6.3} z={45} color="#a04d43" axis="x" phase={2.5} />
-      <Pedestrian x={-6.3} z={-48} color="#6e6a46" axis="x" phase={3.5} />
-      <Pedestrian x={41.7} z={-42} color="#6d5477" phase={4.5} />
-      <Pedestrian x={54.3} z={48} color="#52705a" phase={5.5} />
-      <Pedestrian x={87.2} z={-35} color="#a46d45" phase={6.5} />
-      <Pedestrian x={87.2} z={52} color="#69567c" phase={7.5} />
-      <Pedestrian x={35.2} z={-2} color="#586c55" axis="x" phase={8.5} />
-      <Pedestrian x={-35.2} z={-2} color="#80624b" axis="x" phase={9.5} />
-      <Pedestrian x={-35.2} z={-48} color="#436a7b" phase={10.5} />
-      <Pedestrian x={35.2} z={50} color="#a04d43" phase={11.5} />
-      <Pedestrian x={-35.2} z={72} color="#4d6c61" phase={12.5} />
-      <Pedestrian x={6.3} z={-72} axis="x" color="#8b5a48" phase={13.5} />
+      {[
+        { x: -35.2, z: -18, color: '#315d79', phase: 0 },
+        { x: 35.2, z: 18, color: '#8b4c42', phase: 2 },
+        { x: 6.3, z: -16, color: '#556b4c', phase: 4 },
+        { x: 75.8, z: -35, color: '#594a73', phase: 1 },
+        { x: -100, z: 6.3, axis: 'x', color: '#8b6048', phase: 3 },
+        { x: 103, z: 35, color: '#315d79', phase: 5 },
+        { x: 109, z: 54, color: '#9b4e45', phase: 6 },
+        { x: 116, z: 74, color: '#486d68', phase: 7 },
+        { x: 103, z: -28, color: '#82634c', phase: 8 },
+        { x: 35.2, z: -48, color: '#8c5947', phase: 0.5 },
+        { x: -35.2, z: 52, color: '#475e79', phase: 1.5 },
+        { x: 6.3, z: 45, axis: 'x', color: '#a04d43', phase: 2.5 },
+        { x: -6.3, z: -48, axis: 'x', color: '#6e6a46', phase: 3.5 },
+        { x: 41.7, z: -42, color: '#6d5477', phase: 4.5 },
+        { x: 54.3, z: 48, color: '#52705a', phase: 5.5 },
+        { x: 87.2, z: -35, color: '#a46d45', phase: 6.5 },
+        { x: 87.2, z: 52, color: '#69567c', phase: 7.5 },
+        { x: 35.2, z: -2, axis: 'x', color: '#586c55', phase: 8.5 },
+        { x: -35.2, z: -2, axis: 'x', color: '#80624b', phase: 9.5 },
+        { x: -35.2, z: -48, color: '#436a7b', phase: 10.5 },
+        { x: 35.2, z: 50, color: '#a04d43', phase: 11.5 },
+        { x: -35.2, z: 72, color: '#4d6c61', phase: 12.5 },
+        { x: 6.3, z: -72, axis: 'x', color: '#8b5a48', phase: 13.5 },
+      ].filter((_, index) => !lowPowerDevice || index % 3 === 0)
+        .map((pedestrian) => <Pedestrian key={`${pedestrian.x}-${pedestrian.z}`} {...pedestrian} />)}
       <group position={[12, 0, -9]}>
         <mesh castShadow position={[0, 3.6, 0]}>
           <cylinderGeometry args={[0.12, 0.16, 7.2, 8]} />
