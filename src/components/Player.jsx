@@ -219,6 +219,7 @@ function Player({ activeHome, actionRequest, interactRequest, touchInput, onEnte
     const actionDuration = currentActionDuration(activeAction?.type)
     if (activeAction && actionElapsed > actionDuration) {
       actionState.current = null
+      callbacks.current.onActionMessage?.('')
     }
     const currentAction = actionState.current
     const greetingAction = ['circle', 'kiss', 'pose'].includes(currentAction?.type)
