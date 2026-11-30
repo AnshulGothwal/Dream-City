@@ -60,7 +60,7 @@ function App() {
       />
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between p-4 sm:p-6">
-        <div className="absolute left-1/2 top-3 flex -translate-x-1/2 items-center gap-2 rounded-2xl border border-white/55 bg-slate-950/55 px-3 py-2 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md sm:top-5 sm:gap-3 sm:px-5 sm:py-3">
+        <div className={`absolute flex items-center rounded-2xl border border-white/55 bg-slate-950/55 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md ${touchControls ? 'left-3 top-3 gap-1.5 px-2.5 py-1.5 sm:left-4 sm:top-4' : 'left-1/2 top-3 -translate-x-1/2 gap-2 px-3 py-2 sm:top-5 sm:gap-3 sm:px-5 sm:py-3'}`}>
           <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-amber-100/30 bg-rose-100/15 text-lg text-amber-100 sm:size-9 sm:text-xl">
             ✦
           </span>
@@ -128,7 +128,7 @@ function App() {
         <>
           <div
             aria-label="Movement joystick"
-            className="pointer-events-auto absolute bottom-10 left-4 z-20 grid size-18 touch-none select-none place-items-center rounded-full border border-white/45 bg-slate-950/30 shadow-lg backdrop-blur-sm landscape:bottom-3 landscape:left-3 landscape:size-20 !bottom-10 !left-4 landscape:!bottom-6 landscape:!left-3"
+            className="pointer-events-auto absolute bottom-10 left-4 z-20 grid size-18 touch-none select-none place-items-center rounded-full border border-white/45 bg-slate-950/30 shadow-lg backdrop-blur-sm landscape:bottom-3 landscape:left-3 landscape:size-20 !bottom-10 !left-6 !size-20 landscape:!bottom-6 landscape:!left-5 landscape:!size-20"
             onPointerDown={(event) => {
               event.preventDefault()
               joystickPointer.current = event.pointerId
@@ -171,14 +171,14 @@ function App() {
           >
             <span className="pointer-events-none absolute text-[8px] font-semibold uppercase tracking-widest text-white/75">Move</span>
             <span
-              className="pointer-events-none absolute size-9 rounded-full border border-white/60 bg-white/40 shadow-md landscape:size-8"
+              className="pointer-events-none absolute size-10 rounded-full border border-white/60 bg-white/40 shadow-md landscape:size-9"
               style={{ transform: `translate(${joystickKnob.x}px, ${joystickKnob.y}px)` }}
             />
           </div>
           <button
             type="button"
             onClick={() => setInteractRequest((request) => request + 1)}
-            className={`pointer-events-auto absolute bottom-32 right-4 z-20 grid size-18 place-items-center rounded-full border border-white/70 bg-amber-100/90 px-1 text-center text-[10px] font-bold text-amber-950 shadow-lg backdrop-blur-sm active:scale-95 landscape:bottom-3 landscape:right-3 landscape:size-12 ${touchControls ? '!bottom-10 !left-auto !right-4 !size-12 landscape:!bottom-6 landscape:!left-auto landscape:!right-3' : ''}`}
+            className={`pointer-events-auto absolute bottom-32 right-4 z-20 grid size-18 place-items-center rounded-full border border-white/70 bg-amber-100/90 px-1 text-center text-[10px] font-bold text-amber-950 shadow-lg backdrop-blur-sm active:scale-95 landscape:bottom-3 landscape:right-3 landscape:size-12 ${touchControls ? '!bottom-10 !left-auto !right-4 !size-14 landscape:!bottom-6 landscape:!left-auto landscape:!right-3 landscape:!size-14' : ''}`}
           >
             <span>{activeHome ? 'Leave' : 'Interact'}</span>
           </button>
@@ -188,7 +188,7 @@ function App() {
       {!activeHome && (
         <section
           aria-label="Partner actions"
-          className={`absolute bottom-4 right-4 z-20 flex flex-col gap-2 rounded-2xl border border-white/60 bg-white/85 p-3 shadow-lg shadow-emerald-950/15 backdrop-blur-md sm:bottom-6 sm:right-6 ${touchControls ? '!bottom-10 !left-1/2 !right-auto !-translate-x-1/2 !flex-row !items-center !gap-1 !rounded-xl !p-1.5 landscape:!bottom-6 landscape:!left-1/2 landscape:!right-auto landscape:!-translate-x-1/2 landscape:!gap-1 landscape:!p-1.9' : ''}`}
+          className={`absolute bottom-4 right-4 z-20 flex flex-col gap-2 rounded-2xl border border-white/60 bg-white/85 p-3 shadow-lg shadow-emerald-950/15 backdrop-blur-md sm:bottom-6 sm:right-6 ${touchControls ? '!top-3 !right-3 !bottom-auto !left-auto !flex-col !items-start !gap-1 !rounded-xl !p-1.5 !translate-x-0 landscape:!top-3 landscape:!right-3 landscape:!bottom-auto landscape:!left-auto landscape:!translate-x-0 landscape:!gap-1 landscape:!p-1.5' : ''}`}
         >
           <p className={`text-xs font-semibold text-emerald-950 ${touchControls ? 'text-[10px] landscape:hidden' : ''}`}>Together</p>
           <div className={`flex gap-2 ${touchControls ? '!gap-1 landscape:!gap-1' : ''}`}>
